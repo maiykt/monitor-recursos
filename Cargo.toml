@@ -1,0 +1,29 @@
+[package]
+name = "monitor-recursos"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "Analiza el consumo de CPU, RAM y GPU y muestra qué proceso está usando la mayor parte"
+license = "MIT"
+repository = "https://github.com/maiykt/monitor-recursos"
+readme = "README.md"
+keywords = ["monitor", "cpu", "ram", "gpu", "windows"]
+categories = ["command-line-utilities", "system-information"]
+
+[dependencies]
+chrono = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sysinfo = "0.32.1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dxgi",
+    "Win32_System_Console",
+    "Win32_System_Performance",
+] }
+
+[profile.release]
+lto = "thin"
+strip = true

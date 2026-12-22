@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  formato:
+    name: Formato (rustfmt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Rust estable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Comprobar formato
+        run: cargo fmt --all -- --check
+
+  windows:
+    name: Compilar, probar y ejecutar (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Rust estable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@v2
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Pruebas
+        run: cargo test --all-targets
+      - name: Compilar en modo release
+        run: cargo build --release
+      - name: Prueba de humo (informe de texto)
+        run: .\target\release\monitor-recursos.exe --top 5 --interval 1000 --color never
+      - name: Prueba de humo (JSON)
+        shell: pwsh
+        run: |
+          $raw = (.\target\release\monitor-recursos.exe --json --top 3 --interval 1000) -join "`n"
+          $json = $raw | ConvertFrom-Json
+          if (-not $json.verdict.headline) { throw "El veredicto no tiene titular" }
+          if ($json.verdict.findings.Count -ne 3) { throw "Se esperaban 3 conclusiones (CPU, RAM y GPU)" }
+          if ($json.cpu.usage_percent -lt 0 -or $json.cpu.usage_percent -gt 100) { throw "Porcentaje de CPU inválido" }
+          if ($json.ram.total_bytes -le 0) { throw "RAM total inválida" }
+          Write-Host "Veredicto: $($json.verdict.headline)"
+          Write-Host "Explicación: $($json.verdict.explanation)"
+      - name: Guardar Cargo.lock en el repositorio
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain Cargo.lock)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock
+            git commit -m "chore: añade Cargo.lock generado por CI [skip ci]"
+            git push
+          fi
+      - name: Subir ejecutable
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitor-recursos-windows-x64
+          path: target/release/monitor-recursos.exe
+          if-no-files-found: error
+
+  linux:
+    name: Compilar y probar (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Rust estable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@v2
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Pruebas
+        run: cargo test --all-targets

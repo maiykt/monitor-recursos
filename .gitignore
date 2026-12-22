@@ -1,0 +1,12 @@
+# Archivos generados por Cargo
+/target/
+
+# Archivos de respaldo y temporales
+**/*.rs.bk
+*.pdb
+*.tmp
+
+# Editores
+.vscode/
+.idea/
+*.swp
