@@ -86,8 +86,47 @@ monitor-recursos --json | jq '.verdict.headline, .verdict.explanation'
 
 ## Salida de ejemplo
 
-<!-- SALIDA_EJEMPLO_INICIO -->
-<!-- SALIDA_EJEMPLO_FIN -->
+Salida real del ejecutable en un runner `windows-latest` de GitHub Actions
+(Windows Server 2025, 4 hilos, sin GPU física; el renderizador por software de
+Windows expone los contadores de GPU):
+
+```text
+  MONITOR DE RECURSOS · runnervm8z2it
+  Windows Server 2025 Datacenter · 22/12/2026 21:01:19
+
+  RESUMEN
+  CPU  █░░░░░░░░░░░░░░░░░░░   4.2 %   AMD EPYC 9V74 80-Core Processor · 4 hilos
+  RAM  ███░░░░░░░░░░░░░░░░░  16.9 %   2.70 GB / 15.99 GB · swap 0 B / 2.88 GB
+  GPU  █░░░░░░░░░░░░░░░░░░░   5.9 %   Microsoft Basic Render Driver
+                                      VRAM dedicada en uso: 0 B · memoria compartida: 16.0 KB
+
+  TOP CPU · 3 de 145 procesos
+   1. WindowsTerminal.exe  PID 3440      1.6 %  ░░░░░░░░░░░░░░░░░░
+   2. Runner.Listener.exe  PID 10096     0.4 %  ░░░░░░░░░░░░░░░░░░
+   3. Runner.Worker.exe  PID 8896      0.4 %  ░░░░░░░░░░░░░░░░░░
+  TOP RAM · 5 de 145 procesos
+   1. explorer.exe  PID 8056      160.5 MB    1.0 %  ░░░░░░░░░░░░░░░░░░
+   2. StartMenuExperienceHost.e…  PID 8708      129.6 MB    0.8 %  ░░░░░░░░░░░░░░░░░░
+   3. SearchHost.exe  PID 8748      109.1 MB    0.7 %  ░░░░░░░░░░░░░░░░░░
+   4. Runner.Worker.exe  PID 8896       95.1 MB    0.6 %  ░░░░░░░░░░░░░░░░░░
+   5. MsMpEng.exe  PID 3900       90.0 MB    0.6 %  ░░░░░░░░░░░░░░░░░░
+  TOP GPU · 4 de 145 procesos · uso y memoria de GPU
+   1. WindowsTerminal.exe  PID 3440      5.9 %  █░░░░░░░░░░░░░░░░░  mem. GPU: 0 B
+   2. dwm.exe  PID 6124      3.0 %  █░░░░░░░░░░░░░░░░░  mem. GPU: 0 B
+   3. System  PID 4         0.0 %  ░░░░░░░░░░░░░░░░░░  mem. GPU: 8.0 KB
+   4. csrss.exe  PID 6168      0.0 %  ░░░░░░░░░░░░░░░░░░  mem. GPU: 8.0 KB
+
+  CONCLUSIÓN
+  ▶ El sistema está tranquilo: la mayor carga es la RAM (16.9 %), por debajo del 25 %.
+    Quien más RAM está usando es explorer.exe (PID 8056) con 160.5 MB (1.0 % de la RAM total).
+    · CPU (4.2 %): quien más CPU está usando es WindowsTerminal.exe (PID 3440) con un 1.6 % del total.
+    · GPU (5.9 %): quien más está usando la GPU es WindowsTerminal.exe (PID 3440) con un 5.9 % de la GPU.
+```
+
+En una terminal con colores (o con `--color always`) las barras, títulos y el
+titular van coloreados en verde, amarillo o rojo según la carga. En el ejemplo
+la lista `TOP CPU` muestra 3 procesos porque solo 3 tenían consumo de CPU
+apreciable en ese instante; el resto de secciones muestran hasta `--top`.
 
 ## Cómo se interpretan los datos
 
@@ -118,8 +157,10 @@ monitor-recursos --json | jq '.verdict.headline, .verdict.explanation'
 - **Memoria de GPU**: se suman `\GPU Process Memory(*)\Dedicated Usage` y
   `\GPU Process Memory(*)\Shared Usage`. La memoria total dedicada mostrada en
   el resumen procede de DXGI (`DedicatedVideoMemory` del adaptador).
-- Los adaptadores por software (como *Microsoft Basic Render Driver*) se
-  excluyen de la lista de adaptadores.
+- Los adaptadores que DXGI marca como *software* se excluyen de la lista. En
+  algunas máquinas virtuales el adaptador básico («Microsoft Basic Render
+  Driver») no lleva esa marca y aparece como adaptador detectado; sus
+  contadores de GPU siguen funcionando con normalidad.
 - En equipos con GPU integrada, la VRAM dedicada que reserva el sistema suele
   estar casi toda en uso; por eso se muestra también la memoria compartida.
 
@@ -180,7 +221,13 @@ Con `--json` se imprime un único objeto JSON con esta estructura (con
     "dedicated_memory_used_bytes": 486113280,
     "shared_memory_used_bytes": 192421888,
     "dedicated_memory_total_bytes": 536870912,
-    "adapters": ["…"],
+    "adapters": [
+      {
+        "name": "AMD Radeon(TM) Graphics",
+        "dedicated_memory_bytes": 536870912,
+        "shared_memory_bytes": 8247939072
+      }
+    ],
     "note": null
   },
   "top_cpu": [
@@ -215,11 +262,18 @@ Con `--json` se imprime un único objeto JSON con esta estructura (con
           "display_value": "4.1 %"
         },
         "message": "Quien más CPU está usando es node.exe (PID 4567) con un 4.1 % del total."
-      }
+      },
+      { "resource": "ram", "usage_percent": 54.6, "top_process": { "…": "…" }, "message": "…" },
+      { "resource": "gpu", "usage_percent": 17.0, "top_process": { "…": "…" }, "message": "…" }
     ]
   }
 }
 ```
+
+`top_cpu`, `top_ram` y `top_gpu` son listas de objetos con la misma forma que
+el proceso de ejemplo (`pid`, `name`, `cpu_percent`, `ram_bytes`,
+`ram_percent`, `gpu_percent` y `gpu_memory_bytes`). Los `…` del bloque son
+abreviaturas de este ejemplo, no aparecen en la salida real.
 
 - `dominant_resource` y `findings[].resource` valen `"cpu"`, `"ram"` o `"gpu"`.
 - `findings` siempre tiene tres elementos en el orden CPU, RAM y GPU. Si la GPU
