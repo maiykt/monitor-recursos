@@ -585,7 +585,7 @@ mod tests {
     #[test]
     fn los_nombres_largos_se_recortan_con_elipsis() {
         assert_eq!(fit_name("corto", 12), "corto");
-        assert_eq!(fit_name("doce_caracter", 12), "doce_caracter");
+        assert_eq!(fit_name("doce_caracte", 12), "doce_caracte");
         let fitted = fit_name("un_nombre_extremadamente_largo_para_la_tabla", 12);
         assert_eq!(fitted.chars().count(), 12);
         assert!(fitted.ends_with('…'));
