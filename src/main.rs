@@ -25,7 +25,10 @@ fn run() -> u8 {
         Ok(command) => command,
         Err(error) => {
             eprintln!("Error: {error}");
-            eprintln!("Prueba con «{} --help» para ver las opciones.", cli::BIN_NAME);
+            eprintln!(
+                "Prueba con «{} --help» para ver las opciones.",
+                cli::BIN_NAME
+            );
             return 2;
         }
     };
@@ -36,7 +39,11 @@ fn run() -> u8 {
             0
         }
         Command::Version => {
-            write_or_ignore(&format!("{} {}\n", cli::BIN_NAME, env!("CARGO_PKG_VERSION")));
+            write_or_ignore(&format!(
+                "{} {}\n",
+                cli::BIN_NAME,
+                env!("CARGO_PKG_VERSION")
+            ));
             0
         }
         Command::Run(options) => run_monitor(options),

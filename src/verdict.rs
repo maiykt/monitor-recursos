@@ -126,7 +126,11 @@ fn ram_finding(usage: f32, top: Option<&ProcessSample>) -> ResourceFinding {
     }
 }
 
-fn gpu_finding(gpu: &GpuSummary, usage: Option<f32>, top: Option<&ProcessSample>) -> ResourceFinding {
+fn gpu_finding(
+    gpu: &GpuSummary,
+    usage: Option<f32>,
+    top: Option<&ProcessSample>,
+) -> ResourceFinding {
     if !gpu.available {
         let note = gpu
             .note
@@ -261,14 +265,7 @@ mod tests {
     #[test]
     fn cpu_domina_cuando_tiene_el_uso_mas_alto() {
         let top_cpu = [process(101, "videojuego.exe", 62.5, 0, 0.0, 0.0, 0)];
-        let verdict = build_verdict(
-            &cpu(80.0),
-            &ram(40.0),
-            &gpu(10.0),
-            &top_cpu,
-            &[],
-            &[],
-        );
+        let verdict = build_verdict(&cpu(80.0), &ram(40.0), &gpu(10.0), &top_cpu, &[], &[]);
 
         assert_eq!(verdict.dominant_resource, ResourceKind::Cpu);
         assert_eq!(verdict.dominant_usage_percent, 80.0);
@@ -278,7 +275,10 @@ mod tests {
         assert!(verdict.explanation.contains("videojuego.exe"));
         assert!(verdict.explanation.contains("62.5 %"));
 
-        let top = verdict.findings[0].top_process.as_ref().expect("hay proceso");
+        let top = verdict.findings[0]
+            .top_process
+            .as_ref()
+            .expect("hay proceso");
         assert_eq!(top.pid, 101);
         assert_eq!(top.share_percent, Some(62.5));
         assert_eq!(top.display_value, "62.5 %");
@@ -288,14 +288,7 @@ mod tests {
     fn ram_domina_cuando_tiene_el_uso_mas_alto() {
         let four_gib = 4 * 1024 * 1024 * 1024;
         let top_ram = [process(202, "chrome.exe", 3.0, four_gib, 25.0, 0.0, 0)];
-        let verdict = build_verdict(
-            &cpu(10.0),
-            &ram(70.0),
-            &gpu(5.0),
-            &[],
-            &top_ram,
-            &[],
-        );
+        let verdict = build_verdict(&cpu(10.0), &ram(70.0), &gpu(5.0), &[], &top_ram, &[]);
 
         assert_eq!(verdict.dominant_resource, ResourceKind::Ram);
         assert!(!verdict.low_load);
@@ -303,7 +296,10 @@ mod tests {
         assert!(verdict.explanation.contains("chrome.exe"));
         assert!(verdict.explanation.contains("4.00 GB"));
         assert!(verdict.explanation.contains("25.0 % de la RAM total"));
-        let top = verdict.findings[1].top_process.as_ref().expect("hay proceso");
+        let top = verdict.findings[1]
+            .top_process
+            .as_ref()
+            .expect("hay proceso");
         assert_eq!(top.value, four_gib as f64);
         assert_eq!(top.share_percent, Some(25.0));
     }
@@ -311,14 +307,7 @@ mod tests {
     #[test]
     fn gpu_domina_cuando_tiene_el_uso_mas_alto() {
         let top_gpu = [process(303, "juego.exe", 12.0, 0, 0.0, 85.0, 0)];
-        let verdict = build_verdict(
-            &cpu(20.0),
-            &ram(50.0),
-            &gpu(90.0),
-            &[],
-            &[],
-            &top_gpu,
-        );
+        let verdict = build_verdict(&cpu(20.0), &ram(50.0), &gpu(90.0), &[], &[], &top_gpu);
 
         assert_eq!(verdict.dominant_resource, ResourceKind::Gpu);
         assert!(!verdict.low_load);
@@ -358,7 +347,15 @@ mod tests {
 
     #[test]
     fn gpu_sin_uso_pero_con_memoria_lo_indica() {
-        let top_gpu = [process(404, "navegador.exe", 0.0, 0, 0.0, 0.0, 300 * 1024 * 1024)];
+        let top_gpu = [process(
+            404,
+            "navegador.exe",
+            0.0,
+            0,
+            0.0,
+            0.0,
+            300 * 1024 * 1024,
+        )];
         let verdict = build_verdict(&cpu(10.0), &ram(40.0), &gpu(0.0), &[], &[], &top_gpu);
 
         assert_eq!(verdict.dominant_resource, ResourceKind::Ram);

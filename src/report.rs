@@ -416,14 +416,6 @@ fn pretty_timestamp(timestamp: &str) -> String {
         .unwrap_or_else(|_| timestamp.to_string())
 }
 
-/// Indica si una lista de procesos contiene algún nombre que se recorta.
-#[cfg(test)]
-fn has_long_names(processes: &[ProcessSample], width: usize) -> bool {
-    processes
-        .iter()
-        .any(|process| process.name.chars().count() > width)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -476,7 +468,11 @@ mod tests {
             dedicated_memory_used_bytes: gpu_available.then_some(512 * 1024 * 1024),
             shared_memory_used_bytes: gpu_available.then_some(128 * 1024 * 1024),
             dedicated_memory_total_bytes: gpu_available.then_some(2 * 1024 * 1024 * 1024),
-            adapters: if gpu_available { adapters.clone() } else { Vec::new() },
+            adapters: if gpu_available {
+                adapters.clone()
+            } else {
+                Vec::new()
+            },
             note: (!gpu_available).then(|| "sin contadores de GPU".to_string()),
         };
         let top_cpu = vec![sample_process(101, "compilador.exe", 25.0, 0, 0.0, 0.0, 0)];
@@ -490,7 +486,15 @@ mod tests {
             0,
         )];
         let top_gpu = if gpu_available {
-            vec![sample_process(303, "juego.exe", 10.0, 0, 0.0, 55.0, 400 * 1024 * 1024)]
+            vec![sample_process(
+                303,
+                "juego.exe",
+                10.0,
+                0,
+                0.0,
+                55.0,
+                400 * 1024 * 1024,
+            )]
         } else {
             Vec::new()
         };
@@ -597,7 +601,9 @@ mod tests {
 
         snapshot.top_cpu[0].name = "x".repeat(100);
         assert_eq!(process_name_width(&snapshot), MAX_NAME_WIDTH);
-        assert!(has_long_names(&snapshot.top_cpu, MAX_NAME_WIDTH));
+        let fitted = fit_name(&snapshot.top_cpu[0].name, process_name_width(&snapshot));
+        assert_eq!(fitted.chars().count(), MAX_NAME_WIDTH);
+        assert!(fitted.ends_with('…'));
     }
 
     #[test]

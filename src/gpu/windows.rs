@@ -17,7 +17,8 @@ use windows::core::PCWSTR;
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
 use windows::Win32::System::Performance::{
     PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
-    PDH_FMT, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
+    PdhOpenQueryW, PDH_FMT, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY,
+    PDH_MORE_DATA,
 };
 
 use crate::gpu::parse::{parse_engine_key, parse_pid};
@@ -307,7 +308,11 @@ fn read_counter_array(counter: PDH_HCOUNTER) -> Result<Vec<(String, f64)>, u32> 
         }
         // SAFETY: `szName` es una cadena UTF-16 terminada en nulo gestionada por PDH
         // y el valor se interpreta como `double` porque se pidió `PDH_FMT_DOUBLE`.
-        let (name, value) = unsafe { (item.szName.to_string(), item.FmtValue.Anonymous.doubleValue) };
+        let name = unsafe { item.szName.to_string() };
+        let Ok(name) = name else {
+            continue;
+        };
+        let value = unsafe { item.FmtValue.Anonymous.doubleValue };
         result.push((name, value));
     }
     Ok(result)

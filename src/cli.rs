@@ -113,9 +113,7 @@ where
                 } else if let Some(value) = other.strip_prefix("--color=") {
                     options.color = parse_color(value)?;
                 } else {
-                    return Err(CliError::new(format!(
-                        "opción no reconocida: «{other}»"
-                    )));
+                    return Err(CliError::new(format!("opción no reconocida: «{other}»")));
                 }
             }
         }
@@ -257,8 +255,14 @@ mod tests {
 
     #[test]
     fn color_always_y_siempre() {
-        assert_eq!(parse_args(["--color=always"]), parse_args(["--color", "siempre"]));
-        assert_eq!(parse_args(["--color=never"]), parse_args(["--color", "nunca"]));
+        assert_eq!(
+            parse_args(["--color=always"]),
+            parse_args(["--color", "siempre"])
+        );
+        assert_eq!(
+            parse_args(["--color=never"]),
+            parse_args(["--color", "nunca"])
+        );
     }
 
     #[test]

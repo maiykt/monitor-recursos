@@ -98,19 +98,29 @@ fn build_snapshot(
         });
     }
 
-    let top_cpu = top_processes(&processes, top_n, |process| process.cpu_percent > 0.0, |a, b| {
-        b.cpu_percent
-            .total_cmp(&a.cpu_percent)
-            .then_with(|| a.name.cmp(&b.name))
-            .then_with(|| a.pid.cmp(&b.pid))
-    });
+    let top_cpu = top_processes(
+        &processes,
+        top_n,
+        |process| process.cpu_percent > 0.0,
+        |a, b| {
+            b.cpu_percent
+                .total_cmp(&a.cpu_percent)
+                .then_with(|| a.name.cmp(&b.name))
+                .then_with(|| a.pid.cmp(&b.pid))
+        },
+    );
 
-    let top_ram = top_processes(&processes, top_n, |process| process.ram_bytes > 0, |a, b| {
-        b.ram_bytes
-            .cmp(&a.ram_bytes)
-            .then_with(|| a.name.cmp(&b.name))
-            .then_with(|| a.pid.cmp(&b.pid))
-    });
+    let top_ram = top_processes(
+        &processes,
+        top_n,
+        |process| process.ram_bytes > 0,
+        |a, b| {
+            b.ram_bytes
+                .cmp(&a.ram_bytes)
+                .then_with(|| a.name.cmp(&b.name))
+                .then_with(|| a.pid.cmp(&b.pid))
+        },
+    );
 
     let top_gpu = top_processes(
         &processes,
@@ -214,7 +224,10 @@ mod tests {
         let snapshot = collect_snapshot(Duration::from_millis(250), 5);
 
         assert!((0.0..=100.0).contains(&snapshot.cpu.usage_percent));
-        assert_eq!(snapshot.cpu.per_core_percent.len(), snapshot.cpu.logical_cpus);
+        assert_eq!(
+            snapshot.cpu.per_core_percent.len(),
+            snapshot.cpu.logical_cpus
+        );
         assert!(snapshot.ram.total_bytes > 0);
         assert!(snapshot.ram.used_bytes <= snapshot.ram.total_bytes);
         assert!((0.0..=100.0).contains(&snapshot.ram.usage_percent));
@@ -229,7 +242,8 @@ mod tests {
         assert!(snapshot.total_processes > 0);
 
         let json = serde_json::to_string(&snapshot).expect("la instantánea debe serializarse");
-        let value: serde_json::Value = serde_json::from_str(&json).expect("el JSON debe ser válido");
+        let value: serde_json::Value =
+            serde_json::from_str(&json).expect("el JSON debe ser válido");
         assert!(value["verdict"]["dominant_resource"].is_string());
         assert!(value["cpu"]["usage_percent"].is_number());
         assert!(value["top_ram"].is_array());
