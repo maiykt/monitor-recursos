@@ -210,12 +210,14 @@ fn render_summary(out: &mut String, snapshot: &Snapshot, palette: &Palette) {
             snapshot.gpu.dedicated_memory_used_bytes,
             snapshot.gpu.dedicated_memory_total_bytes,
         ) {
-            (Some(used), Some(total)) => memory_parts.push(format!(
+            (Some(used), Some(total)) if total >= used => memory_parts.push(format!(
                 "VRAM dedicada: {} / {}",
                 format_bytes(used),
                 format_bytes(total)
             )),
-            (Some(used), None) => {
+            // En algunas GPU integradas los contadores PDH superan la VRAM que
+            // declara DXGI; en ese caso mostrar «usado / total» sería incoherente.
+            (Some(used), _) => {
                 memory_parts.push(format!("VRAM dedicada en uso: {}", format_bytes(used)));
             }
             _ => {}
@@ -567,6 +569,19 @@ mod tests {
         assert!(text.contains("TOP GPU · 0 de 150 procesos"));
         assert!(text.contains("GPU no disponible: sin contadores de GPU"));
         assert!(text.contains("· GPU: no disponible en este sistema (sin contadores de GPU)."));
+    }
+
+    #[test]
+    fn vram_usada_mayor_que_la_informada_por_dxgi_se_muestra_solo_en_uso() {
+        let mut snapshot = sample_snapshot(true);
+        snapshot.gpu.dedicated_memory_used_bytes = Some(1024 * 1024 * 1024);
+        snapshot.gpu.dedicated_memory_total_bytes = Some(495 * 1024 * 1024);
+        let palette = Palette::new(ColorMode::Never, false);
+        let text = render_text(&snapshot, &palette, false);
+
+        assert!(text.contains("VRAM dedicada en uso: 1.00 GB"));
+        assert!(!text.contains("VRAM dedicada: "));
+        assert!(text.contains("memoria compartida: 128.0 MB"));
     }
 
     #[test]

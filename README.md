@@ -156,7 +156,10 @@ apreciable en ese instante; el resto de secciones muestran hasta `--top`.
   que usa el Administrador de tareas de Windows.
 - **Memoria de GPU**: se suman `\GPU Process Memory(*)\Dedicated Usage` y
   `\GPU Process Memory(*)\Shared Usage`. La memoria total dedicada mostrada en
-  el resumen procede de DXGI (`DedicatedVideoMemory` del adaptador).
+  el resumen procede de DXGI (`DedicatedVideoMemory` del adaptador). En algunas
+  GPU integradas los contadores PDH de memoria dedicada superan esa cifra; en
+  ese caso el resumen muestra solo la cantidad en uso («VRAM dedicada en
+  uso: …») para no dar un cociente incoherente.
 - Los adaptadores que DXGI marca como *software* se excluyen de la lista. En
   algunas máquinas virtuales el adaptador básico («Microsoft Basic Render
   Driver») no lleva esa marca y aparece como adaptador detectado; sus
